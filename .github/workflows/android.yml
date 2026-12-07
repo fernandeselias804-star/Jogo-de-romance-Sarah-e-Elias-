@@ -29,15 +29,26 @@ jobs:
           
   
 
+        
       - name: Extrair projeto
         run: |
-          ZIP=$(find . -maxdepth 1 -iname '*.zip' | head -n 1)
+          ZIP=$(find . -maxdepth 1 -type f -iname '*.zip' | head -n 1)
           test -n "$ZIP" || { echo "Arquivo ZIP não encontrado"; exit 1; }
-          mkdir projeto
+          mkdir -p projeto
           unzip -q "$ZIP" -d projeto
-          DIR=$(find projeto -name gradlew -type f | head -n 1)
-          test -n "$DIR" || { echo "Gradle não encontrado"; exit 1; }
-          echo "PROJECT_DIR=$(dirname "$DIR")" >> $GITHUB_ENV
+          echo "Arquivos encontrados:"
+          find projeto -maxdepth 4 -type f | head -n 50
+          DIR=$(find projeto -type f -name gradlew | head -n 1)
+          test -n "$DIR" || { echo "Gradle não encontrado no ZIP"; exit 1; }
+          echo "PROJECT_DIR=$(dirname "$DIR")" >> "$GITHUB_ENV"
+          
+        
+      
+          
+          
+          
+          
+  
 
       - name: Gerar APK
         run: |
