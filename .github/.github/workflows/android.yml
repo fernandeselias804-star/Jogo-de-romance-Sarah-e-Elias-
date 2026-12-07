@@ -1,8 +1,11 @@
+
 name: Gerar APK Sarah e Elias
 
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
 
 jobs:
   build:
@@ -19,25 +22,34 @@ jobs:
           java-version: '17'
 
       - name: Instalar Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Preparar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
 
       - name: Extrair projeto
         run: |
-          ZIP=$(find . -maxdepth 1 -iname '*.zip' | head -n 1)
-          test -n "$ZIP"
-          mkdir projeto
+          ZIP=$(find . -maxdepth 1 -type f -iname '*.zip' | head -n 1)
+          test -n "$ZIP" || { echo "ZIP não encontrado"; exit 1; }
+          mkdir -p projeto
           unzip -q "$ZIP" -d projeto
-          DIR=$(find projeto -name gradlew -type f | head -n 1 | xargs dirname)
-          echo "PROJECT_DIR=$DIR" >> $GITHUB_ENV
+          DIR=$(find projeto -type f \( -name settings.gradle -o -name settings.gradle.kts \) | head -n 1)
+          test -n "$DIR" || { echo "Projeto Android não encontrado"; exit 1; }
+          PROJECT_DIR=$(dirname "$DIR")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Gerar APK
         run: |
           cd "$PROJECT_DIR"
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          gradle assembleDebug
 
       - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
         with:
           name: Sarah-Elias-APK
           path: projeto/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
