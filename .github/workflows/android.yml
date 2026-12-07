@@ -1,0 +1,49 @@
+
+name: Gerar APK Sarah e Elias
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar arquivos
+        uses: actions/checkout@v4
+
+      - name: Preparar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Instalar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Extrair projeto
+        run: |
+          ZIP=$(find . -maxdepth 1 -iname '*.zip' | head -n 1)
+          test -n "$ZIP" || { echo "Arquivo ZIP não encontrado"; exit 1; }
+          mkdir projeto
+          unzip -q "$ZIP" -d projeto
+          DIR=$(find projeto -name gradlew -type f | head -n 1)
+          test -n "$DIR" || { echo "Gradle não encontrado"; exit 1; }
+          echo "PROJECT_DIR=$(dirname "$DIR")" >> $GITHUB_ENV
+
+      - name: Gerar APK
+        run: |
+          cd "$PROJECT_DIR"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Disponibilizar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sarah-Elias-APK
+          path: projeto/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          
